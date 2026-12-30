@@ -15,18 +15,18 @@
     <div class="metric-grid">
         <article class="card metric-card">
             <span class="metric-card__label">Total outstanding</span>
-            <strong>₹6,42,500</strong>
-            <span class="metric-card__meta">12 open invoices</span>
+            <strong id="total-outstanding">₹0</strong>
+            <span class="metric-card__meta" id="open-invoice-count">0 open invoices</span>
         </article>
         <article class="card metric-card metric-card--amber">
             <span class="metric-card__label">Overdue</span>
-            <strong>₹4,18,750</strong>
-            <span class="metric-card__meta">8 invoices past due</span>
+            <strong id="overdue-total">₹0</strong>
+            <span class="metric-card__meta" id="overdue-count">0 invoices past due</span>
         </article>
         <article class="card metric-card metric-card--teal">
             <span class="metric-card__label">Ready to chase</span>
-            <strong>₹2,76,000</strong>
-            <span class="metric-card__meta">5 recommended actions</span>
+            <strong id="ready-to-chase">₹0</strong>
+            <span class="metric-card__meta" id="ready-to-chase-count">0 recommended actions</span>
         </article>
     </div>
 
@@ -37,23 +37,23 @@
                     <h2>Overdue by age</h2>
                     <p>Outstanding amount by days past due</p>
                 </div>
-                <span class="amount-label">₹4.19L overdue</span>
+                <span class="amount-label" id="overdue-age-total">₹0 overdue</span>
             </div>
             <div class="bar-chart" aria-label="Overdue invoice amounts">
                 <div class="bar-row">
                     <span>1–15 days</span>
-                    <div class="bar-track"><div class="bar-fill bar-fill--blue" style="width:72%"></div></div>
-                    <strong>₹1,38,500</strong>
+                    <div class="bar-track"><div class="bar-fill bar-fill--blue" id="age-bar-1" style="width:0%"></div></div>
+                    <strong id="age-amount-1">₹0</strong>
                 </div>
                 <div class="bar-row">
                     <span>16–45 days</span>
-                    <div class="bar-track"><div class="bar-fill bar-fill--amber" style="width:54%"></div></div>
-                    <strong>₹1,02,250</strong>
+                    <div class="bar-track"><div class="bar-fill bar-fill--amber" id="age-bar-2" style="width:0%"></div></div>
+                    <strong id="age-amount-2">₹0</strong>
                 </div>
                 <div class="bar-row">
                     <span>46+ days</span>
-                    <div class="bar-track"><div class="bar-fill bar-fill--red" style="width:92%"></div></div>
-                    <strong>₹1,78,000</strong>
+                    <div class="bar-track"><div class="bar-fill bar-fill--red" id="age-bar-3" style="width:0%"></div></div>
+                    <strong id="age-amount-3">₹0</strong>
                 </div>
             </div>
         </article>
@@ -61,7 +61,7 @@
         <article class="card insight-card">
             <span class="insight-card__icon" aria-hidden="true">✦</span>
             <h2>Start with the strongest signal</h2>
-            <p>Three invoices are both overdue and highly likely to receive a response this week.</p>
+            <p id="ai-insight-message">Loading AI insights...</p>
             <button type="button" class="text-button" data-detail="INV-1042">Review top priority →</button>
         </article>
     </div>
@@ -79,7 +79,7 @@
                 <thead>
                     <tr><th>Customer</th><th>Outstanding</th><th>Days overdue</th><th>Score</th><th>Next step</th><th></th></tr>
                 </thead>
-                <tbody>
+                <tbody id="priority-table-body">
                     <tr>
                         <td><strong>Arun Textile Works</strong><span class="cell-sub">INV-1042 · Due 12 Dec</span></td>
                         <td>₹82,500</td><td>18</td><td><span class="score score--high">92</span></td>
@@ -114,6 +114,7 @@
         <div>
             <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
             <button class="button button--primary" type="button" id="import-button">Import CSV</button>
+            @Html.AntiForgeryToken()
         </div>
     </div>
     <div class="import-message" id="import-message" role="status" aria-live="polite" hidden></div>
@@ -131,18 +132,21 @@
         <div class="table-wrap">
             <table id="invoice-table">
                 <thead>
-                    <tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Due date</th><th>Status</th><th></th></tr>
+                    <tr>
+                        <th>Customer name</th>
+                        <th>Contact name</th>
+                        <th>Email</th>
+                        <th>Invoice number</th>
+                        <th>Amount</th>
+                        <th>Amount paid</th>
+                        <th>Due date</th>
+                        <th></th>
+                    </tr>
                 </thead>
-                <tbody>
-                    <tr data-search="INV-1042 Arun Textile Works 82500 overdue"><td>INV-1042</td><td><strong>Arun Textile Works</strong></td><td>₹82,500</td><td>12 Dec 2026</td><td><span class="status status--amber">Firm</span></td><td><button class="button button--small" data-detail="INV-1042">Open</button></td></tr>
-                    <tr data-search="INV-1038 Meera Foods Pvt Ltd 64000 overdue"><td>INV-1038</td><td><strong>Meera Foods Pvt Ltd</strong></td><td>₹64,000</td><td>08 Dec 2026</td><td><span class="status status--red">Final notice</span></td><td><button class="button button--small" data-detail="INV-1038">Open</button></td></tr>
-                    <tr data-search="INV-1035 Northstar Retail 45750 overdue"><td>INV-1035</td><td><strong>Northstar Retail</strong></td><td>₹45,750</td><td>21 Dec 2026</td><td><span class="status status--blue">Friendly</span></td><td><button class="button button--small" data-detail="INV-1035">Open</button></td></tr>
-                    <tr data-search="INV-1032 Kaveri Organics 38000 promised"><td>INV-1032</td><td><strong>Kaveri Organics</strong></td><td>₹38,000</td><td>26 Dec 2026</td><td><span class="status status--promised">Promised</span></td><td><button class="button button--small" data-detail="INV-1032">Open</button></td></tr>
-                    <tr data-search="INV-1029 Bluehill Interiors 72000 disputed"><td>INV-1029</td><td><strong>Bluehill Interiors</strong></td><td>₹72,000</td><td>18 Dec 2026</td><td><span class="status status--grey">Disputed</span></td><td><button class="button button--small" data-detail="INV-1029">Open</button></td></tr>
-                    <tr data-search="INV-1024 Studio Nine 29500 paid"><td>INV-1024</td><td><strong>Studio Nine</strong></td><td>₹29,500</td><td>15 Dec 2026</td><td><span class="status status--paid">Paid</span></td><td><button class="button button--small" data-detail="INV-1024">Open</button></td></tr>
-                </tbody>
+                <tbody id="invoice-table-body"></tbody>
             </table>
         </div>
+        <div class="pagination" id="invoice-pagination" aria-label="Invoice pagination"></div>
     </article>
 </section>
 
