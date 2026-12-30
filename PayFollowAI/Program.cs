@@ -1,12 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 using PayFollowAI.Data;
+using PayFollowAI.Services.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpClient("AiInsights");
 builder.Services.AddDbContext<PayFollowAIDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddScoped<CustomerDataService>();
+builder.Services.AddScoped<InvoiceDataService>();
+builder.Services.AddScoped<FollowUpDataService>();
+builder.Services.AddScoped<PromiseDataService>();
 
 var app = builder.Build();
 
