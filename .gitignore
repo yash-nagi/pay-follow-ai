@@ -1,0 +1,40 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# .NET build outputs
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+
+# Visual Studio and JetBrains IDE files
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# ASP.NET local configuration and secrets
+appsettings.json
+appsettings.Local.json
+appsettings.*.Local.json
+appsettings.*.local.json
+appsettings.Production.json
+appsettings.Staging.json
+.env
+.env.*
+*.env
+!.env.example
+
+# Test and coverage output
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+# Package restore and publish output
+packages/
+artifacts/
+publish/
