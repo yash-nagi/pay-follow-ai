@@ -97,7 +97,8 @@ public class InvoiceDataService(PayFollowAIDbContext dbContext)
                 item.Invoice.Amount,
                 item.Invoice.AmountPaid,
                 item.Invoice.DueDate,
-                item.Invoice.Status))
+                item.Invoice.Status,
+                0))
             .ToListAsync();
 
         return (items, totalCount);
@@ -106,25 +107,65 @@ public class InvoiceDataService(PayFollowAIDbContext dbContext)
     public async Task<IReadOnlyList<InvoiceListItem>> GetPriorityAsync(int count)
     {
         await RefreshStatusesAsync(DateOnly.FromDateTime(DateTime.Today));
-        return await dbContext.Invoices
+        var query = dbContext.Invoices
             .Join(
                 dbContext.Customers,
                 invoice => invoice.CustomerId,
                 customer => customer.Id,
                 (invoice, customer) => new { Invoice = invoice, Customer = customer })
             .Where(item => item.Invoice.AmountPaid < item.Invoice.Amount)
-            .OrderBy(item => item.Invoice.DueDate)
+            .Select(item => new
+            {
+                item.Invoice,
+                item.Customer
+            });
+
+        var invoices = await query.ToListAsync();
+        var largestOverdue = invoices
+            .Select(item => item.Invoice.Amount - item.Invoice.AmountPaid)
+            .DefaultIfEmpty(0)
+            .Max();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        return invoices
+            .Select(item => new
+            {
+                Item = item,
+                Score = CalculateScore(item.Invoice, largestOverdue, today)
+            })
+            .OrderByDescending(item => item.Score)
             .Take(count)
             .Select(item => new InvoiceListItem(
-                item.Invoice.Number,
-                item.Customer.Name,
-                item.Customer.ContactName,
-                item.Customer.Email,
-                item.Invoice.Amount,
-                item.Invoice.AmountPaid,
-                item.Invoice.DueDate,
-                item.Invoice.Status))
-            .ToListAsync();
+                item.Item.Invoice.Number,
+                item.Item.Customer.Name,
+                item.Item.Customer.ContactName,
+                item.Item.Customer.Email,
+                item.Item.Invoice.Amount,
+                item.Item.Invoice.AmountPaid,
+                item.Item.Invoice.DueDate,
+                item.Item.Invoice.Status,
+                item.Score))
+            .ToList();
+    }
+
+    private static int CalculateScore(Invoice invoice, decimal largestOverdue, DateOnly today)
+    {
+        var balance = invoice.Amount - invoice.AmountPaid;
+        var dueDate = DateOnly.FromDateTime(invoice.DueDate);
+        var days = Math.Max(0, today.DayNumber - dueDate.DayNumber);
+        var contactDays = invoice.DaysSinceContact;
+        var contactFactor = contactDays is int value
+            ? Math.Min(value, 14) / 14.0 * 10
+            : 10;
+
+        var largestOverdueValue = largestOverdue > 0 ? largestOverdue : 1;
+        var score =
+            Math.Min(days, 60) / 60.0 * 40
+            + (double)(balance / largestOverdueValue) * 30
+            + Math.Min(invoice.BrokenPromises, 2) * 10
+            + contactFactor;
+
+        return (int)Math.Round(score);
     }
 
     public Task<bool> NumberExistsAsync(string number)
@@ -156,7 +197,8 @@ public sealed record InvoiceListItem(
     decimal Amount,
     decimal AmountPaid,
     DateTime DueDate,
-    string Status);
+    string Status,
+    int Score);
 
 public sealed record DashboardSummary(
     decimal TotalOutstanding,
