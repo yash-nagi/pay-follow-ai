@@ -17,6 +17,7 @@ Thumbs.db
 
 # ASP.NET local configuration and secrets
 appsettings.json
+appsettings.Development.json
 appsettings.Local.json
 appsettings.*.Local.json
 appsettings.*.local.json
