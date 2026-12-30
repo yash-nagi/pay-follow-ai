@@ -1,8 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 
 namespace PayFollowAI.Models;
 
+[Index(nameof(Number), IsUnique = true)]
 public class Invoice
 {
     [Key]
@@ -25,6 +27,10 @@ public class Invoice
     public decimal AmountPaid { get; set; }
 
     public DateTime DueDate { get; set; }
+
+    public bool IsDisputed { get; set; }
+
+    public int BrokenPromises { get; set; }
 
     [Required]
     [MaxLength(50)]
