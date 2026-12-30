@@ -146,7 +146,7 @@ async function loadPriorityInvoices() {
                 <td><strong></strong><span class="cell-sub"></span></td>
                 <td></td>
                 <td></td>
-                <td><span class="score score--medium">0</span></td>
+                <td><span class="score score--medium"></span></td>
                 <td><span class="status status--not-due"></span></td>
                 <td><button class="button button--small" type="button">Open</button></td>
             `;
@@ -157,6 +157,9 @@ async function loadPriorityInvoices() {
             cells[0].querySelector(".cell-sub").textContent = `${invoice.number} · Due ${dueDate}`;
             cells[1].textContent = formatInr(invoice.amount);
             cells[2].textContent = daysOverdue;
+            const scoreElement = cells[3].querySelector(".score");
+            scoreElement.textContent = invoice.score;
+            scoreElement.className = `score ${invoice.score >= 70 ? "score--high" : "score--medium"}`;
             cells[4].querySelector(".status").textContent = invoice.status;
             cells[5].querySelector("button").addEventListener("click", () => openInvoice(invoice.number));
             invoiceDetails[invoice.number] = {
@@ -165,7 +168,7 @@ async function loadPriorityInvoices() {
                 amount: formatInr(invoice.amount),
                 status: invoice.status,
                 statusClass: "status--not-due",
-                score: "0"
+                score: invoice.score.toString()
             };
             return row;
         }));
