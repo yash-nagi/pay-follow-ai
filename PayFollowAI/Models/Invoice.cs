@@ -32,6 +32,8 @@ public class Invoice
 
     public int BrokenPromises { get; set; }
 
+    public int? DaysSinceContact { get; set; }
+
     [Required]
     [MaxLength(50)]
     public string Status { get; set; } = string.Empty;
