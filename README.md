@@ -24,7 +24,9 @@ Many companies/businesses can register. Users log in, and access is controlled b
 
 ### Video
 
-<!-- Add the demo video link or embedded preview here. -->
+<video src="PayFollowAI/wwwroot/video/demo.mp4" controls width="720">
+  Your browser does not support embedded video. <a href="PayFollowAI/wwwroot/video/demo.mp4">Watch the demo video</a>.
+</video>
 
 ### UI
 
