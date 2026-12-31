@@ -27,6 +27,7 @@ appsettings.Staging.json
 .env.*
 *.env
 !.env.example
+n8n-payfollow-service/.env.example
 
 # Test and coverage output
 TestResults/
