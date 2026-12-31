@@ -24,7 +24,9 @@ Many companies/businesses can register. Users log in, and access is controlled b
 
 ### Video
 
-[Watch the demo video](PayFollowAI/wwwroot/video/demo.mp4)
+[![Watch the PayFollow AI demo](PayFollowAI/wwwroot/images/dashboard.png)](PayFollowAI/wwwroot/video/demo.mp4)
+
+_GitHub does not embed MP4 files from repository README files. Select the preview to open/download the video._
 
 ### UI
 
