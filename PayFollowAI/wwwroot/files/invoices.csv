@@ -1,0 +1,13 @@
+CustomerName,ContactName,Email,InvoiceNumber,Amount,AmountPaid,DueDate
+Sharma Traders,Rajesh Sharma,rajesh.sharma@example.com,INV-1042,185000,0,2026-10-31
+Mehta Packaging,Neha Mehta,neha.mehta@example.com,INV-1057,96500,0,2026-11-18
+Kaveri Foods,Suresh Iyer,suresh.iyer@example.com,INV-1063,42000,0,2026-12-05
+Nova Electricals,Amit Verma,amit.verma@example.com,INV-1071,25000,0,2026-12-18
+Orbit Prints,Farah Khan,farah.khan@example.com,INV-1049,60000,0,2026-11-27
+Lotus Interiors,Priya Nair,priya.nair@example.com,INV-1038,38000,0,2026-12-10
+Harbor Supplies,Daniel Dsouza,daniel.dsouza@example.com,INV-1080,120000,0,2027-01-14
+Greenfield Agro,Harpreet Singh,harpreet.singh@example.com,INV-1045,75000,25000,2026-11-05
+Bluestone Hardware,Vikram Joshi,vikram.joshi@example.com,INV-1052,54000,54000,2026-11-12
+Sunrise Textiles,Anita Das,anita.das@example.com,INV-1068,132000,50000,2026-12-12
+Metro Stationers,Imran Sheikh,imran.sheikh@example.com,INV-1075,18500,0,2026-12-24
+Apex Auto Parts,Kavita Rao,kavita.rao@example.com,INV-1083,67000,0,2027-01-20

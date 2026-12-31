@@ -1,0 +1,13 @@
+CustomerName,ContactName,Email,InvoiceNumber,Amount,AmountPaid,DueDate
+Coral Pharma Distributors,Meera Kulkarni,meera.kulkarni@example.com,INV-2001,148500,0,2026-10-22
+Summit Office Furniture,Arjun Malhotra,arjun.malhotra@example.com,INV-2002,87250,30000,2026-11-03
+Riverbend Dairy,Lakshmi Menon,lakshmi.menon@example.com,INV-2003,33400,0,2026-11-15
+Pioneer Tools,Gaurav Saxena,gaurav.saxena@example.com,INV-2004,212000,100000,2026-11-24
+Maple Event Services,Sneha Reddy,sneha.reddy@example.com,INV-2005,46800,0,2026-12-02
+Vertex Solar Systems,Nikhil Bansal,nikhil.bansal@example.com,INV-2006,175600,0,2026-12-09
+Amber Ceramics,Ritu Chawla,ritu.chawla@example.com,INV-2007,29750,29750,2026-12-11
+Northstar Logistics,Joseph Mathew,joseph.mathew@example.com,INV-2008,64300,0,2026-12-15
+Willow Home Decor,Pooja Agarwal,pooja.agarwal@example.com,INV-2009,19900,5000,2026-12-21
+Granite Infra Works,Sameer Qureshi,sameer.qureshi@example.com,INV-2010,253000,0,2026-12-28
+Lakeside Organics,Tanvi Deshpande,tanvi.deshpande@example.com,INV-2011,58200,0,2027-01-08
+Falcon Security Services,Manoj Pillai,manoj.pillai@example.com,INV-2012,91750,0,2027-01-25
