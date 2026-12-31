@@ -1,6 +1,6 @@
 services:
   n8n:
-    image: n8nio/n8n
+    image: n8nio/n8n:2.1.2
     container_name: n8n
     restart: unless-stopped
     ports:
@@ -12,9 +12,7 @@ services:
       - TZ=Asia/Kolkata
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
       - WEBHOOK_URL=${WEBHOOK_URL}
-      - FOLLOWUP_INSIGHTS_SECRET=${INVOICE_ACK_SECRET}
-      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
-      - NODE_FUNCTION_ALLOW_BUILTIN=*
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
     volumes:
       - n8n_data:/home/node/.n8n
 
