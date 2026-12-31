@@ -2,6 +2,7 @@ const screens = ["dashboard", "invoices", "detail", "activity"];
 const toast = document.getElementById("toast");
 let toastTimer;
 let currentInvoicePage = 1;
+let currentDetailInvoiceNumber = "";
 
 const invoiceDetails = {
     "INV-1042": { customer: "Arun Textile Works", email: "accounts@aruntextile.example", amount: "₹82,500", status: "Firm", statusClass: "status--amber", score: "92" },
@@ -31,20 +32,184 @@ function showScreen(screen) {
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function openInvoice(invoiceId) {
-    const invoice = invoiceDetails[invoiceId];
-    if (!invoice) return;
-    document.getElementById("detail-title").textContent = invoiceId;
-    document.getElementById("detail-customer").textContent = invoice.customer;
-    document.getElementById("detail-email").textContent = invoice.email;
-    document.getElementById("detail-amount").textContent = invoice.amount;
-    document.getElementById("detail-score").textContent = invoice.score;
-    const status = document.getElementById("detail-status");
-    status.textContent = invoice.status;
-    status.className = `status ${invoice.statusClass}`;
-    document.getElementById("ai-result").hidden = true;
-    document.getElementById("customer-reply").value = "";
-    showScreen("detail");
+async function openInvoice(invoiceId) {
+    try {
+        const response = await fetch(`/InvoiceDetail/Detail?number=${encodeURIComponent(invoiceId)}`);
+        if (!response.ok) throw new Error("Unable to load invoice details.");
+        const invoice = await response.json();
+        currentDetailInvoiceNumber = invoice.number;
+        document.getElementById("detail-title").textContent = invoice.number;
+        document.getElementById("detail-customer").textContent = invoice.customerName;
+        document.getElementById("detail-email").textContent = invoice.email;
+        document.getElementById("detail-amount").textContent = formatInr(invoice.outstanding);
+        document.getElementById("detail-score").textContent = invoice.score;
+        document.getElementById("detail-score-days").textContent = invoice.scoreBreakdown.daysOverdue;
+        document.getElementById("detail-score-value").textContent = invoice.scoreBreakdown.invoiceValue;
+        document.getElementById("detail-score-response").textContent = invoice.scoreBreakdown.responseHistory;
+        document.getElementById("detail-score-pattern").textContent = invoice.scoreBreakdown.paymentPattern;
+        const status = document.getElementById("detail-status");
+        status.textContent = invoice.status;
+        status.className = `status ${getStatusClass(invoice.status)}`;
+        applyScoreBasedReminderDefaults(invoice);
+        document.getElementById("reminder-draft").value = createReminderDraft(invoice);
+        renderFollowUpHistory(invoice.followUps);
+        document.getElementById("ai-result").hidden = true;
+        document.getElementById("customer-reply").value = "";
+        showScreen("detail");
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
+function applyScoreBasedReminderDefaults(invoice) {
+    const score = Number(invoice.score) || 0;
+    const reminderAt = new Date();
+
+    if (score >= 70) {
+        reminderAt.setDate(reminderAt.getDate() + 1);
+        reminderAt.setHours(9, 0, 0, 0);
+        document.getElementById("reminder-tone").value = "Firm";
+        document.getElementById("reminder-instructions").value =
+            "Send a firm, professional reminder and request a confirmed payment date.";
+    } else if (score >= 40) {
+        reminderAt.setDate(reminderAt.getDate() + 3);
+        reminderAt.setHours(10, 0, 0, 0);
+        document.getElementById("reminder-tone").value = "Friendly";
+        document.getElementById("reminder-instructions").value =
+            "Send a courteous reminder and ask the customer to confirm when payment will be made.";
+    } else {
+        reminderAt.setDate(reminderAt.getDate() + 7);
+        reminderAt.setHours(10, 0, 0, 0);
+        document.getElementById("reminder-tone").value = "Friendly";
+        document.getElementById("reminder-instructions").value =
+            "Send a low-pressure follow-up and keep the message concise.";
+    }
+
+    document.getElementById("reminder-scheduled-at").value =
+        formatDateTimeLocal(reminderAt);
+}
+
+function formatDateTimeLocal(date) {
+    const pad = value => String(value).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function createReminderDraft(invoice) {
+    const dueDate = new Date(invoice.dueDate).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    });
+    const tone = invoice.status === "Final notice"
+        ? "final follow-up"
+        : invoice.status === "Firm"
+            ? "firm follow-up"
+            : "friendly follow-up";
+
+    return `Hi ${invoice.customerName} team,
+
+This is a ${tone} regarding invoice ${invoice.number} for ${formatInr(invoice.outstanding)}, due on ${dueDate}. Please let us know when we can expect payment.
+
+Regards,
+PayFollow AI`;
+}
+
+function getStatusClass(status) {
+    if (status === "Paid") return "status--paid";
+    if (status === "Final notice") return "status--red";
+    if (status === "Firm") return "status--amber";
+    if (status === "Friendly") return "status--blue";
+    return "status--not-due";
+}
+
+function renderFollowUpHistory(followUps) {
+    const history = document.getElementById("invoice-followup-history");
+    history.replaceChildren();
+
+    if (!Array.isArray(followUps) || followUps.length === 0) {
+        const item = document.createElement("li");
+        item.innerHTML = "<strong>No follow-ups yet</strong><p>AI reminders will appear here when scheduled.</p>";
+        history.append(item);
+        return;
+    }
+
+    followUps.forEach(followUp => {
+        const item = document.createElement("li");
+        const date = followUp.scheduledAt || followUp.createdAt;
+        const time = document.createElement("span");
+        time.textContent = date ? new Date(date).toLocaleString() : "";
+        const title = document.createElement("strong");
+        title.textContent = `${followUp.type} · ${followUp.status}`;
+        const message = document.createElement("p");
+        message.textContent = followUp.message;
+        item.append(time, title, message);
+        history.append(item);
+    });
+}
+
+async function aiSetReminder() {
+    const scheduledAt = document.getElementById("reminder-scheduled-at").value;
+    if (!scheduledAt) {
+        showToast("Select a reminder date and time.");
+        return;
+    }
+
+    const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+    try {
+        const response = await fetch("/InvoiceDetail/AiSetReminder", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "RequestVerificationToken": token
+            },
+            body: JSON.stringify({
+                number: currentDetailInvoiceNumber,
+                scheduledAt,
+                tone: document.getElementById("reminder-tone").value,
+                instructions: document.getElementById("reminder-instructions").value.trim()
+            })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || "The AI reminder could not be created.");
+
+        const reminderDraft = document.getElementById("reminder-draft");
+        reminderDraft.value = result.responseMessage || result.message;
+        showToast(result.message);
+        await refreshFollowUpHistory();
+    } catch (error) {
+        showToast(error.message);
+    }
+}
+
+async function refreshFollowUpHistory() {
+    if (!currentDetailInvoiceNumber) return;
+    const response = await fetch(
+        `/InvoiceDetail/Detail?number=${encodeURIComponent(currentDetailInvoiceNumber)}`
+    );
+    if (!response.ok) throw new Error("Unable to refresh invoice follow-ups.");
+    const detail = await response.json();
+    renderFollowUpHistory(detail.followUps);
+}
+
+async function recordInvoiceEvent(type, message, status = "Completed", tone = "") {
+    const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+    const response = await fetch("/InvoiceDetail/RecordEvent", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "RequestVerificationToken": token
+        },
+        body: JSON.stringify({
+            number: currentDetailInvoiceNumber,
+            type,
+            tone,
+            message,
+            status
+        })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || "Unable to save the invoice event.");
+    await refreshFollowUpHistory();
 }
 
 function renderInvoiceRow(invoice) {
@@ -139,6 +304,10 @@ async function loadPriorityInvoices() {
         const response = await fetch("/Home/PriorityInvoices");
         if (!response.ok) throw new Error("Unable to load priority invoices.");
         const items = await response.json();
+        const topPriorityButton = document.getElementById("review-top-priority");
+        if (topPriorityButton && items.length > 0) {
+            topPriorityButton.dataset.detail = items[0].number;
+        }
         const body = document.getElementById("priority-table-body");
         body.replaceChildren(...items.map(invoice => {
             const row = document.createElement("tr");
@@ -371,16 +540,39 @@ loadInvoices();
 loadPriorityInvoices();
 loadDashboard();
 
-document.getElementById("approve-send").addEventListener("click", () => {
+document.getElementById("approve-send").addEventListener("click", async () => {
     const draft = document.getElementById("reminder-draft").value.trim();
     if (!draft) {
         showToast("Write a reminder before approving.");
         return;
     }
     const invoiceId = document.getElementById("detail-title").textContent;
-    addActivity("Reminder sent", `${invoiceId} · Approved draft sent`);
-    showToast("Approved reminder sent.");
+    try {
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        const response = await fetch("/InvoiceDetail/ApproveAndSend", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "RequestVerificationToken": token
+            },
+            body: JSON.stringify({
+                number: invoiceId,
+                message: draft,
+                tone: document.getElementById("reminder-tone").value
+            })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || "The email could not be sent.");
+
+        addActivity("Reminder sent", `${invoiceId} · Approved draft sent`);
+        await refreshFollowUpHistory();
+        showToast(result.message);
+    } catch (error) {
+        showToast(error.message);
+    }
 });
+
+document.getElementById("ai-set-reminder").addEventListener("click", aiSetReminder);
 
 document.getElementById("edit-draft").addEventListener("click", () => {
     const draft = document.getElementById("reminder-draft");
@@ -388,16 +580,43 @@ document.getElementById("edit-draft").addEventListener("click", () => {
     showToast("Draft is ready to edit.");
 });
 
-document.getElementById("mark-paid").addEventListener("click", () => {
+document.getElementById("mark-paid").addEventListener("click", async () => {
     const invoiceId = document.getElementById("detail-title").textContent;
-    const status = document.getElementById("detail-status");
-    status.textContent = "Paid";
-    status.className = "status status--paid";
-    addActivity("Payment marked", `${invoiceId} · Marked as paid`);
-    showToast(`${invoiceId} marked as paid.`);
+    const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+    try {
+        const response = await fetch("/InvoiceDetail/MarkAsPaid", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "RequestVerificationToken": token
+            },
+            body: JSON.stringify({ number: invoiceId })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || "Unable to mark the invoice as paid.");
+
+        const status = document.getElementById("detail-status");
+        status.textContent = result.status;
+        status.className = "status status--paid";
+        document.getElementById("detail-amount").textContent = formatInr(result.outstanding);
+        addActivity("Payment marked", `${invoiceId} · Marked as paid`);
+        if (result.followUp) {
+            await refreshFollowUpHistory();
+        }
+        showToast(result.message);
+
+        await Promise.all([
+            loadInvoices(currentInvoicePage),
+            loadPriorityInvoices(),
+            loadDashboard()
+        ]);
+        await openInvoice(invoiceId);
+    } catch (error) {
+        showToast(error.message);
+    }
 });
 
-document.getElementById("analyse-reply").addEventListener("click", () => {
+document.getElementById("analyse-reply").addEventListener("click", async () => {
     const reply = document.getElementById("customer-reply").value.trim();
     const result = document.getElementById("ai-result");
     const resultText = document.getElementById("ai-result-text");
@@ -412,10 +631,28 @@ document.getElementById("analyse-reply").addEventListener("click", () => {
         resultText.textContent = "No clear payment promise was detected. Continue the conversation rather than recording a commitment.";
     }
     result.hidden = false;
+    try {
+        await recordInvoiceEvent(
+            "Reply analysed",
+            resultText.textContent,
+            "Completed"
+        );
+    } catch (error) {
+        showToast(error.message);
+    }
 });
 
-document.getElementById("confirm-promise").addEventListener("click", () => {
+document.getElementById("confirm-promise").addEventListener("click", async () => {
     const invoiceId = document.getElementById("detail-title").textContent;
-    addActivity("Promise confirmed", `${invoiceId} · Saved only after explicit approval`, "✓", "activity-icon--teal");
-    showToast("Promise confirmed and saved.");
+    try {
+        await recordInvoiceEvent(
+            "Promise confirmed",
+            `${invoiceId} · Customer payment promise saved after explicit approval`,
+            "Confirmed"
+        );
+        addActivity("Promise confirmed", `${invoiceId} · Saved only after explicit approval`, "✓", "activity-icon--teal");
+        showToast("Promise confirmed and saved.");
+    } catch (error) {
+        showToast(error.message);
+    }
 });

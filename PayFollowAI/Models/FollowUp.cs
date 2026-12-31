@@ -29,5 +29,7 @@ public class FollowUp
 
     public DateTime CreatedAt { get; set; }
 
+    public DateTime? ScheduledAt { get; set; }
+
     public DateTime? SentAt { get; set; }
 }

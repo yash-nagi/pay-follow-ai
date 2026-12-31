@@ -61,7 +61,7 @@
         <article class="card insight-card">
             <h2>✦ AI Insights</h2>
             <p id="ai-insight-message">Loading AI insights...</p>
-            <button type="button" class="text-button" data-detail="INV-1042">Review top priority →</button>
+            <button type="button" class="text-button" id="review-top-priority" data-detail="INV-1042">Review top priority →</button>
         </article>
     </div>
 
@@ -167,23 +167,38 @@
                     <p id="detail-email">accounts@aruntextile.example</p>
                 </div>
                 <div class="summary-amount">
-                    <span>Outstanding</span>
                     <strong id="detail-amount">₹82,500</strong>
                     <span class="status status--amber" id="detail-status">Firm</span>
                 </div>
             </article>
             <article class="card draft-card">
                 <div class="card-heading">
-                    <div><h2>AI reminder draft</h2><p>Review before anything is sent.</p></div>
+                    <div><h2>AI set reminder</h2><p>Create an invoice-specific follow-up with AI.</p></div>
+                </div>
+                <label class="field-label" for="reminder-scheduled-at">Reminder date and time</label>
+                <input type="datetime-local" id="reminder-scheduled-at" aria-describedby="reminder-score-help">
+                <small id="reminder-score-help">Suggested automatically from the invoice priority score.</small>
+                <label class="field-label" for="reminder-tone">Tone</label>
+                <select id="reminder-tone">
+                    <option>Friendly</option>
+                    <option>Firm</option>
+                    <option>Final notice</option>
+                </select>
+                <label class="field-label" for="reminder-instructions">Instructions (optional)</label>
+                <textarea id="reminder-instructions" rows="3" placeholder="Generated from the invoice priority score; you can edit it."></textarea>
+                <div class="button-row">
+                    <button type="button" class="button button--primary" id="ai-set-reminder">AI set reminder</button>
+                </div>
+            </article>
+            <article class="card draft-card">
+                <div class="card-heading">
+                    <div><h2>AI email draft</h2><p>Review before anything is sent.</p></div>
                     <span class="status status--amber" id="draft-tone">Firm tone</span>
                 </div>
                 <label class="field-label" for="reminder-draft">Message</label>
-                <textarea id="reminder-draft" rows="7">Hi Arun Textile Works team,
-
-This is a friendly follow-up regarding invoice INV-1042 for ₹82,500, due on 12 December 2026. Please let us know when we can expect payment.
-
-Regards,
-Priya, PayFollow AI</textarea>
+                <div class="message-bubble" id="reminder-message-bubble" role="status" aria-live="polite">
+                    <textarea id="reminder-draft" rows="7" placeholder="Select an invoice to generate a reminder draft."></textarea>
+                </div>
                 <div class="button-row">
                     <button type="button" class="button button--outline" id="edit-draft">Edit draft</button>
                     <button type="button" class="button button--primary" id="approve-send">Approve &amp; send</button>
@@ -207,14 +222,14 @@ Priya, PayFollow AI</textarea>
             <article class="card">
                 <h2>Score breakdown</h2>
                 <div class="score-summary"><strong id="detail-score">92</strong><span>Priority score</span></div>
-                <div class="score-factor"><span>Days overdue</span><strong>28</strong></div>
-                <div class="score-factor"><span>Invoice value</span><strong>24</strong></div>
-                <div class="score-factor"><span>Response history</span><strong>22</strong></div>
-                <div class="score-factor"><span>Payment pattern</span><strong>18</strong></div>
+                <div class="score-factor"><span>Days overdue</span><strong id="detail-score-days">28</strong></div>
+                <div class="score-factor"><span>Invoice value</span><strong id="detail-score-value">24</strong></div>
+                <div class="score-factor"><span>Response history</span><strong id="detail-score-response">22</strong></div>
+                <div class="score-factor"><span>Payment pattern</span><strong id="detail-score-pattern">18</strong></div>
             </article>
             <article class="card history-card">
                 <h2>History</h2>
-                <ol class="timeline">
+                <ol class="timeline" id="invoice-followup-history">
                     <li><span>18 Dec</span><strong>Firm reminder drafted</strong><p>Awaiting approval</p></li>
                     <li><span>12 Dec</span><strong>Invoice became overdue</strong><p>18 days overdue</p></li>
                     <li><span>28 Nov</span><strong>Invoice created</strong><p>Due 12 Dec</p></li>

@@ -451,6 +451,29 @@ textarea {
   line-height: 1.65;
 }
 
+.message-bubble {
+  padding: 10px;
+  background: #eff8f7;
+  border: 1px solid #bddfd9;
+  border-radius: 14px 14px 14px 4px;
+}
+
+.message-bubble textarea {
+  background: transparent;
+  border: 0;
+}
+
+.draft-card select,
+.draft-card input[type="datetime-local"] {
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  background: #fbfcfd;
+  color: #263646;
+  border: 1px solid #cbd4de;
+  border-radius: 10px;
+}
+
 .button-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 .ai-result { margin-top: 18px; padding: 16px; background: #f1faf8; border: 1px solid #b9ddd7; border-radius: 10px; }
 .ai-result p { margin: 7px 0 14px; color: #425163; }

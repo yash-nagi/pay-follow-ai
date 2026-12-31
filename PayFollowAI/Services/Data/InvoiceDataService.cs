@@ -148,7 +148,55 @@ public class InvoiceDataService(PayFollowAIDbContext dbContext)
             .ToList();
     }
 
-    private static int CalculateScore(Invoice invoice, decimal largestOverdue, DateOnly today)
+    public async Task<InvoiceDetailData?> GetDetailAsync(string number)
+    {
+        await RefreshStatusesAsync(DateOnly.FromDateTime(DateTime.Today));
+        var normalizedNumber = number.Trim();
+        var query = dbContext.Invoices
+            .Join(
+                dbContext.Customers,
+                invoice => invoice.CustomerId,
+                customer => customer.Id,
+                (invoice, customer) => new { Invoice = invoice, Customer = customer })
+            .Where(item => item.Invoice.Number == normalizedNumber);
+
+        var item = await query.FirstOrDefaultAsync();
+        if (item is null)
+            return null;
+
+        var outstandingBalances = await dbContext.Invoices
+            .Where(invoice => invoice.AmountPaid < invoice.Amount)
+            .Select(invoice => invoice.Amount - invoice.AmountPaid)
+            .ToListAsync();
+        var largestOverdue = outstandingBalances.Count == 0 ? 0 : outstandingBalances.Max();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var breakdown = CalculateScoreBreakdown(item.Invoice, largestOverdue, today);
+
+        return new InvoiceDetailData(
+            item.Invoice.Id,
+            item.Invoice.Number,
+            item.Customer.Name,
+            item.Customer.Email,
+            item.Invoice.Amount,
+            item.Invoice.AmountPaid,
+            item.Invoice.DueDate,
+            item.Invoice.Status,
+            breakdown.Score,
+            breakdown.DaysOverdue,
+            breakdown.InvoiceValue,
+            breakdown.ResponseHistory,
+            breakdown.PaymentPattern);
+    }
+
+    public static int CalculateScore(Invoice invoice, decimal largestOverdue, DateOnly today)
+    {
+        return CalculateScoreBreakdown(invoice, largestOverdue, today).Score;
+    }
+
+    private static ScoreBreakdown CalculateScoreBreakdown(
+        Invoice invoice,
+        decimal largestOverdue,
+        DateOnly today)
     {
         var balance = invoice.Amount - invoice.AmountPaid;
         var dueDate = DateOnly.FromDateTime(invoice.DueDate);
@@ -159,13 +207,18 @@ public class InvoiceDataService(PayFollowAIDbContext dbContext)
             : 10;
 
         var largestOverdueValue = largestOverdue > 0 ? largestOverdue : 1;
-        var score =
-            Math.Min(days, 60) / 60.0 * 40
-            + (double)(balance / largestOverdueValue) * 30
-            + Math.Min(invoice.BrokenPromises, 2) * 10
-            + contactFactor;
+        var daysOverdueScore = (int)Math.Round(Math.Min(days, 60) / 60.0 * 40);
+        var invoiceValueScore = (int)Math.Round((double)(balance / largestOverdueValue) * 30);
+        var responseHistoryScore = (int)Math.Round(contactFactor);
+        var paymentPatternScore = Math.Min(invoice.BrokenPromises, 2) * 10;
+        var score = daysOverdueScore + invoiceValueScore + responseHistoryScore + paymentPatternScore;
 
-        return (int)Math.Round(score);
+        return new ScoreBreakdown(
+            score,
+            daysOverdueScore,
+            invoiceValueScore,
+            responseHistoryScore,
+            paymentPatternScore);
     }
 
     public Task<bool> NumberExistsAsync(string number)
@@ -187,6 +240,20 @@ public class InvoiceDataService(PayFollowAIDbContext dbContext)
         await dbContext.SaveChangesAsync();
         return invoice;
     }
+
+    public async Task<Invoice?> MarkAsPaidAsync(string number)
+    {
+        var normalizedNumber = number.Trim();
+        var invoice = await dbContext.Invoices
+            .FirstOrDefaultAsync(item => item.Number == normalizedNumber);
+        if (invoice is null)
+            return null;
+
+        invoice.AmountPaid = invoice.Amount;
+        invoice.Status = "Paid";
+        await dbContext.SaveChangesAsync();
+        return invoice;
+    }
 }
 
 public sealed record InvoiceListItem(
@@ -199,6 +266,28 @@ public sealed record InvoiceListItem(
     DateTime DueDate,
     string Status,
     int Score);
+
+public sealed record InvoiceDetailData(
+    int InvoiceId,
+    string Number,
+    string CustomerName,
+    string Email,
+    decimal Amount,
+    decimal AmountPaid,
+    DateTime DueDate,
+    string Status,
+    int Score,
+    int DaysOverdueScore,
+    int InvoiceValueScore,
+    int ResponseHistoryScore,
+    int PaymentPatternScore);
+
+internal sealed record ScoreBreakdown(
+    int Score,
+    int DaysOverdue,
+    int InvoiceValue,
+    int ResponseHistory,
+    int PaymentPattern);
 
 public sealed record DashboardSummary(
     decimal TotalOutstanding,
