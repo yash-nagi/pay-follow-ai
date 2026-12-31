@@ -1,11 +1,13 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PayFollowAI.Models;
 using PayFollowAI.Services.Data;
 
 namespace PayFollowAI.Controllers;
 
+[Authorize(Roles = "Admin,User")]
 public class InvoiceDetailController(
     InvoiceDataService invoiceDataService,
     FollowUpDataService followUpDataService,

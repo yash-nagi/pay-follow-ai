@@ -3,6 +3,34 @@ const toast = document.getElementById("toast");
 let toastTimer;
 let currentInvoicePage = 1;
 let currentDetailInvoiceNumber = "";
+const idleTimeoutMinutes = 15;
+let idleTimer;
+
+function resetIdleTimer() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(async () => {
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+        if (!token) {
+            window.location.replace("/Login");
+            return;
+        }
+
+        try {
+            await fetch("/Login/Logout", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: `__RequestVerificationToken=${encodeURIComponent(token)}`
+            });
+        } finally {
+            window.location.replace("/Login");
+        }
+    }, idleTimeoutMinutes * 60 * 1000);
+}
+
+["click", "keydown", "mousemove", "scroll", "touchstart"].forEach(eventName => {
+    window.addEventListener(eventName, resetIdleTimer, { passive: true });
+});
+resetIdleTimer();
 
 const invoiceDetails = {
     "INV-1042": { customer: "Arun Textile Works", email: "accounts@aruntextile.example", amount: "₹82,500", status: "Firm", statusClass: "status--amber", score: "92" },

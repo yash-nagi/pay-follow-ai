@@ -4,12 +4,14 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using PayFollowAI.Models;
 using PayFollowAI.Services;
 using PayFollowAI.Services.Data;
 
 namespace PayFollowAI.Controllers;
 
+[Authorize(Roles = "Admin,User")]
 public class HomeController(
     CustomerDataService customerDataService,
     InvoiceDataService invoiceDataService,

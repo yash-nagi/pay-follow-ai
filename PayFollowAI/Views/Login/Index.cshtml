@@ -1,0 +1,41 @@
+@model PayFollowAI.Controllers.LoginController.LoginRequest
+@{
+    Layout = null;
+    ViewData["Title"] = "Login";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - PayFollow AI</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="login-page">
+    <main class="login-card">
+        <div class="brand login-card__brand">
+            <span class="brand__mark">PF</span>
+            <span>PayFollow <strong>AI</strong></span>
+        </div>
+        <h1>Welcome back</h1>
+        <p>Sign in to continue to PayFollow AI.</p>
+        @if (TempData["LoginMessage"] is string message)
+        {
+            <p class="login-success">@message</p>
+        }
+        <form method="post" asp-action="Index">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="login-error"></div>
+            <label class="field-label" asp-for="Email">Email</label>
+            <input class="login-input" asp-for="Email" autocomplete="username" required />
+            <label class="field-label" asp-for="Password">Password</label>
+            <input class="login-input" asp-for="Password" type="password" autocomplete="current-password" required />
+            <button class="button button--primary login-button" type="submit">Sign in</button>
+        </form>
+        <div class="login-links">
+            <a asp-action="Register">Create an account</a>
+            <a asp-action="ForgotPassword">Forgot password?</a>
+        </div>
+    </main>
+</body>
+</html>

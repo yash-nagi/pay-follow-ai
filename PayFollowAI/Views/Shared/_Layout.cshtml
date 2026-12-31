@@ -21,9 +21,13 @@
                 <a href="#" class="nav-link" data-screen="invoices">Invoices</a>
                 <a href="#" class="nav-link" data-screen="activity">Activity</a>
             </nav>
-            <div class="profile" aria-label="Signed in as Priya Shah">
-                <span class="profile__avatar">PS</span>
-                <span class="profile__name">Priya Shah</span>
+            <div class="profile">
+                <span class="profile__avatar">@(User.Identity?.Name?.Substring(0, 1).ToUpperInvariant() ?? "U")</span>
+                <span class="profile__name">@User.Identity?.Name</span>
+                <form method="post" asp-controller="Login" asp-action="Logout">
+                    @Html.AntiForgeryToken()
+                    <button class="text-button" type="submit">Logout</button>
+                </form>
             </div>
         </div>
     </header>
