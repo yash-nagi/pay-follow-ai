@@ -136,7 +136,9 @@ public class LoginController(PayFollowAIDbContext dbContext) : Controller
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        return RedirectToAction(nameof(Index));
+        Response.Cookies.Delete(CookieAuthenticationDefaults.AuthenticationScheme);
+        Response.Cookies.Delete(".AspNetCore.Cookies");
+        return RedirectToAction(nameof(Index), "Login");
     }
 
     public sealed record LoginRequest(string Email, string Password);

@@ -24,7 +24,7 @@
             <div class="profile">
                 <span class="profile__avatar">@(User.Identity?.Name?.Substring(0, 1).ToUpperInvariant() ?? "U")</span>
                 <span class="profile__name">@User.Identity?.Name</span>
-                <form method="post" asp-controller="Login" asp-action="Logout">
+                <form method="post" asp-controller="Login" asp-action="Logout" id="logout-form">
                     @Html.AntiForgeryToken()
                     <button class="text-button" type="submit">Logout</button>
                 </form>

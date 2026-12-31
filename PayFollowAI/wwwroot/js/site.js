@@ -6,6 +6,12 @@ let currentDetailInvoiceNumber = "";
 const idleTimeoutMinutes = 15;
 let idleTimer;
 
+document.getElementById("logout-form")?.addEventListener("submit", () => {
+    clearTimeout(idleTimer);
+    sessionStorage.clear();
+    localStorage.removeItem("payfollow-auth");
+});
+
 function resetIdleTimer() {
     clearTimeout(idleTimer);
     idleTimer = setTimeout(async () => {
