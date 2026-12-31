@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using PayFollowAI.Models;
 using PayFollowAI.Services;
@@ -108,13 +109,10 @@ public class HomeController(
     [HttpGet]
     public async Task<IActionResult> AiInsights()
     {
+        const string unavailableMessage = "AI insights are temporarily unavailable. Please try again later.";
         var endpoint = configuration["AiInsights:Endpoint"];
         if (string.IsNullOrWhiteSpace(endpoint))
-            return Ok(new
-            {
-                message = "Three invoices are both overdue and highly likely to receive a response this week.",
-                source = "local"
-            });
+            return StatusCode(503, new { message = unavailableMessage, source = "unavailable" });
 
         var priorities = await invoiceDataService.GetPriorityAsync(3);
         var request = new
@@ -124,20 +122,92 @@ public class HomeController(
             {
                 invoice.Number,
                 invoice.CustomerName,
+                invoice.Score,
                 Outstanding = invoice.Amount - invoice.AmountPaid,
                 DaysOverdue = Math.Max(0, (DateTime.Today - invoice.DueDate.Date).Days)
             })
         };
 
-        using var client = httpClientFactory.CreateClient("AiInsights");
-        using var response = await client.PostAsJsonAsync(endpoint, request);
-        if (!response.IsSuccessStatusCode)
-            return StatusCode(502, new { message = "AI insights could not be loaded." });
+        try
+        {
+            using var client = httpClientFactory.CreateClient("AiInsights");
+            using var response = await client.PostAsJsonAsync(endpoint, request);
+            if (!response.IsSuccessStatusCode)
+                return StatusCode(502, new { message = unavailableMessage, source = "unavailable" });
 
-        var result = await response.Content.ReadFromJsonAsync<AiInsightsResponse>();
-        return Ok(result ?? new AiInsightsResponse(
-            "Three invoices are both overdue and highly likely to receive a response this week.",
-            "ai"));
+            var payload = await response.Content.ReadAsStringAsync();
+            if (!TryExtractInsight(payload, out var insight))
+                return Ok(new { message = unavailableMessage, source = "unavailable" });
+
+            return Ok(new { message = insight, source = "ai" });
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(502, new { message = unavailableMessage, source = "unavailable" });
+        }
+        catch (TaskCanceledException)
+        {
+            return StatusCode(502, new { message = unavailableMessage, source = "unavailable" });
+        }
+    }
+
+    private static bool TryExtractInsight(string payload, out string insight)
+    {
+        insight = string.Empty;
+        if (string.IsNullOrWhiteSpace(payload))
+            return false;
+
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            return TryExtractInsight(document.RootElement, out insight);
+        }
+        catch (JsonException)
+        {
+            insight = payload.Trim();
+            return !string.IsNullOrWhiteSpace(insight);
+        }
+    }
+
+    private static bool TryExtractInsight(JsonElement element, out string insight)
+    {
+        insight = string.Empty;
+
+        if (element.ValueKind == JsonValueKind.String)
+        {
+            insight = element.GetString()?.Trim() ?? string.Empty;
+            return !string.IsNullOrWhiteSpace(insight);
+        }
+
+        if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+            {
+                if (TryExtractInsight(item, out insight))
+                    return true;
+            }
+            return false;
+        }
+
+        if (element.ValueKind != JsonValueKind.Object)
+            return false;
+
+        string[] summaryProperties = ["summary", "message", "insight", "recommendation", "output", "text", "result"];
+        foreach (var propertyName in summaryProperties)
+        {
+            if (element.TryGetProperty(propertyName, out var property) &&
+                TryExtractInsight(property, out insight))
+                return true;
+        }
+
+        foreach (var property in element.EnumerateObject())
+        {
+            if (property.NameEquals("data") &&
+                TryExtractInsight(property.Value, out insight))
+                return true;
+        }
+
+        return false;
     }
 
     private static readonly string[] RequiredHeaders =
@@ -273,8 +343,6 @@ public class HomeController(
         decimal Amount,
         decimal AmountPaid,
         DateTime DueDate);
-
-    private sealed record AiInsightsResponse(string Message, string Source);
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

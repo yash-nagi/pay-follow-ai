@@ -213,7 +213,10 @@ async function loadDashboard() {
             if (insightResponse.ok) {
                 const insight = await insightResponse.json();
                 document.getElementById("ai-insight-message").textContent =
-                    insight.message || "No AI insights are available.";
+                    insight.message || "AI insights are temporarily unavailable. Please try again later.";
+            } else {
+                document.getElementById("ai-insight-message").textContent =
+                    "AI insights are temporarily unavailable. Please try again later.";
             }
     } catch (error) {
         showToast(error.message);
