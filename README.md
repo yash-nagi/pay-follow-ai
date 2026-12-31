@@ -30,25 +30,25 @@ Many companies/businesses can register. Users log in, and access is controlled b
 
 ### UI
 
-1. ![Login](images/login.png)
-2. ![Dashboard](images/dashboard.png)
-3. ![Follow-ups](images/followUps.png)
-4. ![Invoices](images/invoices.png)
-5. ![Invoice detail 1](images/invoiceDetail1.png)
-6. ![Invoice detail 2](images/invoiceDetail2.png)
+1. ![Login](PayFollowAI/wwwroot/images/login.png)
+2. ![Dashboard](PayFollowAI/wwwroot/images/dashboard.png)
+3. ![Follow-ups](PayFollowAI/wwwroot/images/followUps.png)
+4. ![Invoices](PayFollowAI/wwwroot/images/invoices.png)
+5. ![Invoice detail 1](PayFollowAI/wwwroot/images/invoiceDetail1.png)
+6. ![Invoice detail 2](PayFollowAI/wwwroot/images/invoiceDetail2.png)
 
 ### n8n Workflow
 
-1. ![AI insight flow](images/ai-insight-flow.png)
-2. ![AI create reminder draft](images/ai-create-reminder-draft.png)
-3. ![AI send email](images/ai-send-email.png)
+1. ![AI insight flow](PayFollowAI/wwwroot/images/ai-insight-flow.png)
+2. ![AI create reminder draft](PayFollowAI/wwwroot/images/ai-create-reminder-draft.png)
+3. ![AI send email](PayFollowAI/wwwroot/images/ai-send-email.png)
 
 ### Database tables
 
-1. ![Customers table](images/tbl_Customers.png)
-2. ![Invoices table](images/tbl_Invoices.png)
-3. ![Follow-ups table](images/tbl_FollowUps.png)
-4. ![Logins table](images/tbl_Logins.png)
+1. ![Customers table](PayFollowAI/wwwroot/images/tbl_Customers.png)
+2. ![Invoices table](PayFollowAI/wwwroot/images/tbl_Invoices.png)
+3. ![Follow-ups table](PayFollowAI/wwwroot/images/tbl_FollowUps.png)
+4. ![Logins table](PayFollowAI/wwwroot/images/tbl_Logins.png)
 
 ## Tech stack
 
